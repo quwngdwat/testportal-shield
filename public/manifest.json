@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "TestPortal Shield",
+  "version": "1.1.0",
+  "description": "Lightweight anti-tamper protection for TestPortal & Teams exams.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TestPortal Shield",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://testportal.pl/*",
+        "https://testportal.net/*",
+        "https://testportal.com/*",
+        "https://*.testportal.pl/*",
+        "https://*.testportal.net/*",
+        "https://*.testportal.com/*",
+        "https://teams.microsoft.com/*"
+      ],
+      "js": ["content.js"],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["anti-anti-tamper.js"],
+      "matches": [
+        "https://testportal.pl/*",
+        "https://testportal.net/*",
+        "https://testportal.com/*",
+        "https://*.testportal.pl/*",
+        "https://*.testportal.net/*",
+        "https://*.testportal.com/*",
+        "https://teams.microsoft.com/*"
+      ]
+    }
+  ]
+}
