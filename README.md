@@ -1,95 +1,108 @@
 <div align="center">
 
-# 🛡️ TestPortal Shield
+# TestPortal Shield
 
-**Lightweight Manifest V3 extension that neutralizes anti-tamper & focus-detection on TestPortal and Microsoft Teams web exams.**
+**Minimalist Manifest V3 browser extension that neutralizes anti-tamper and focus-loss detection on TestPortal and Microsoft Teams web exams.**
 
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-45B36B?style=for-the-badge&logo=googlechrome&logoColor=white)](#-tech-stack)
-[![React 18](https://img.shields.io/badge/React-18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#-tech-stack)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](#-tech-stack)
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-45B36B?style=for-the-badge&logo=googlechrome&logoColor=white)](#tech-stack)
+[![React 18](https://img.shields.io/badge/React-18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#tech-stack)
+[![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](#tech-stack)
+[![Vite 5](https://img.shields.io/badge/Vite-5-646CFF?style=for-the-badge&logo=vite&logoColor=white)](#tech-stack)
 [![License: MIT](https://img.shields.io/badge/License-MIT-45B36B?style=for-the-badge)](LICENSE)
 
-[Features](#-features) •
-[Installation](#-installation) •
-[How to Use](#-how-to-use) •
-[Architecture](#-architecture) •
-[Build](#-build-from-source) •
-[FAQ](#-faq)
+[Overview](#overview) |
+[Protection Matrix](#protection-matrix) |
+[Installation](#installation) |
+[Usage](#usage) |
+[Architecture](#architecture) |
+[Build](#build-from-source) |
+[FAQ](#faq)
 
 </div>
 
 ---
 
-## ✨ Features
+## Overview
 
-- **One-Click Toggle** — Clean dark popup with a single ON/OFF switch, live `HH:MM:SS` uptime timer, and active tab detection.
-- **Zero AI & Zero Network** — 100% local execution. No API keys, no accounts, no external requests, and ~144 KB popup bundle.
-- **`logToServer()` Blocker** — Traps `window.logToServer` with a non-configurable getter/setter so leave-page telemetry never fires.
-- **`document.hasFocus()` Override** — Locks `Document.prototype.hasFocus` to always return `true`, bypassing *"honest respondent"* checks.
-- **Visibility State Masking** — Keeps `document.visibilityState` as `"visible"` and `document.hidden` as `false` at all times.
-- **Focus-Loss Event Suppression** — Captures and stops `blur`, `focusout`, `visibilitychange`, `webkitvisibilitychange`, and `mouseleave` before page scripts run.
-- **`onvisibilitychange` & Error Traps** — Prevents pages from attaching visibility handlers or reporting tamper-check errors.
-- **Instant Badge Sync** — Displays a green `ON` badge on the extension icon while protection is active.
+TestPortal Shield is a zero-configuration, offline-first Chrome extension built for simplicity and speed. It removes all AI dependencies, external network calls, and bloated UI frameworks—delivering a focused **single-toggle** dark popup (`320 x 280`), a live `HH:MM:SS` uptime counter, and page-world anti-tamper injection at `document_start`.
 
-### 🌐 Supported Platforms
-
-| Platform | Domains Covered |
-| :--- | :--- |
-| **TestPortal** | `testportal.net`, `testportal.pl`, `testportal.com` *(and all subdomains)* |
-| **Microsoft Teams** | `teams.microsoft.com` *(web exam / embedded tabs)* |
+- **Zero External Requests** — No telemetry, no remote fonts, no API keys, and no accounts.
+- **Lightweight Footprint** — Total production bundle (`dist/`) is ~152 KB (`popup-*.js` ~48 KB gzipped).
+- **Pre-Execution Injection** — Prepends the page-world guard into `document.documentElement` at `document_start` before exam scripts initialize.
+- **Persistent State & Badge** — Syncs state across the popup, content scripts, and service worker via `chrome.storage.local`, displaying a green `ON` badge when active.
 
 ---
 
-## 📦 Installation
+## Protection Matrix
+
+| Guard | Target API / Event | Behavior When Active |
+| :--- | :--- | :--- |
+| **Telemetry Blocker** | `window.logToServer` | Replaced with a `() => false` noop and locked via non-configurable getter/setter |
+| **Focus Spoofing** | `Document.prototype.hasFocus` | Overridden to always return `true` (`writable: false, configurable: false`) |
+| **Visibility Masking** | `document.visibilityState`, `document.hidden` | Locked to `"visible"` and `false` respectively |
+| **Event Suppression** | `blur`, `focusout`, `visibilitychange`, `webkitvisibilitychange`, `mouseleave` | Captured on both `window` and `document` (`useCapture: true`) with `stopImmediatePropagation()` |
+| **Handler Trap** | `document.onvisibilitychange` | Setter trapped to prevent page scripts from registering visibility listeners |
+| **Error Suppression** | `window` `"error"` event | Captured and suppressed before tamper-check listeners fire |
+
+### Supported Domains
+
+| Platform | Matched Hosts |
+| :--- | :--- |
+| **TestPortal** | `testportal.net`, `testportal.pl`, `testportal.com` *(and all subdomains)* |
+| **Microsoft Teams** | `teams.microsoft.com` *(and subdomains)* |
+
+---
+
+## Installation
 
 ### Option 1: Load Pre-built Release *(Recommended)*
 
-1. Download the latest `.zip` from [**Releases**](https://github.com/quwngdwat/testportal-shield/releases) and extract it.
+1. Download the latest `.zip` archive from [**Releases**](https://github.com/quwngdwat/testportal-shield/releases) and extract it.
 2. Open your Chromium browser's extensions page:
    `chrome://extensions/` *(or `edge://extensions/`, `brave://extensions/`)*
 3. Enable **Developer mode** in the top-right corner.
 4. Click **Load unpacked** and select the extracted folder.
-5. Pin **TestPortal Shield** to your toolbar for quick access.
+5. Pin **TestPortal Shield** to your toolbar for one-click access.
 
 ### Option 2: Build from Source
 
-See [Build from Source](#-build-from-source) below.
+Follow the steps in [Build from Source](#build-from-source).
 
 ---
 
-## 🚀 How to Use
+## Usage
 
-1. **Turn ON** — Click the **TestPortal Shield** icon in your toolbar and flip the toggle switch to green.
-2. **Open Exam** — Navigate to your TestPortal or Teams exam page. The green `ON` badge confirms the shield is armed.
-3. **Done** — You can switch tabs or windows without triggering focus-loss warnings. Toggle it OFF when finished.
+1. **Enable Protection** — Click the **TestPortal Shield** toolbar icon and flip the toggle switch to green (`Protection Active`).
+2. **Open Exam** — Navigate to a supported TestPortal or Teams page. The toolbar icon displays a green `ON` badge and the popup shows a green status dot next to the active hostname.
+3. **Disable** — Click the toggle switch again to turn protection off (`Not Protected`) and reset the session timer.
 
 > [!TIP]
 > Enable the shield **before** opening the exam page. If you turn it on after the page has already loaded, press `F5` once so the script injects before the page's own scripts run.
 
 ---
 
-## ⚙️ Architecture
+## Architecture
 
 ```mermaid
 flowchart TD
-    A["Popup UI (React 18)"] <-->|"Sync enabled state"| B["chrome.storage.local"]
-    B <-->|"Update ON badge"| C["Background Service Worker"]
-    B -->|"onChanged / initial load"| D["Content Script (document_start)"]
+    A["Popup UI (React 18)"] <-->|"Read & toggle state"| B["chrome.storage.local"]
+    B <-->|"Sync ON badge"| C["Background Service Worker"]
+    B -->|"Initial check & onChanged"| D["Content Script (document_start)"]
     D -->|"Prepend script tag"| E["anti-anti-tamper.js (MAIN WORLD)"]
 
-    subgraph Guards["Active Page-World Protections"]
-        G1["window.logToServer → noop"]
-        G2["Document.prototype.hasFocus() → true"]
-        G3["visibilityState → 'visible' | hidden → false"]
-        G4["Block blur / focusout / visibilitychange / mouseleave"]
-        G5["Trap onvisibilitychange & suppress error events"]
+    subgraph Guards["Page-World Protections"]
+        G1["window.logToServer -> noop"]
+        G2["Document.prototype.hasFocus() -> true"]
+        G3["visibilityState -> 'visible' | hidden -> false"]
+        G4["Capture & block blur / focusout / visibilitychange / mouseleave"]
+        G5["Trap document.onvisibilitychange & suppress error events"]
     end
 
     E --> Guards
 ```
 
 <details>
-<summary><strong>📁 Project Structure</strong></summary>
+<summary><strong>Project Structure</strong></summary>
 
 ```text
 testportal-shield/
@@ -98,9 +111,9 @@ testportal-shield/
 │   └── anti-anti-tamper.js       # Page-world anti-tamper script (MAIN WORLD)
 ├── src/
 │   ├── main.tsx                  # React entry point
-│   ├── App.tsx                   # Compact dark popup UI
+│   ├── App.tsx                   # Compact dark popup UI (320x280)
 │   ├── hooks/
-│   │   └── useShieldConfig.ts    # Synced chrome.storage hook
+│   │   └── useShieldConfig.ts    # Synced chrome.storage + active tab hook
 │   ├── types/
 │   │   └── config.ts             # Config types & supported host matcher
 │   └── extension/
@@ -108,7 +121,7 @@ testportal-shield/
 │       └── content.ts            # Injects anti-anti-tamper.js at document_start
 ├── scripts/
 │   └── postbuild.mjs             # Bundles IIFE scripts & generates PNG icons
-├── popup.html
+├── popup.html                    # Popup HTML shell (system font stack)
 ├── package.json
 ├── tsconfig.json
 └── vite.config.ts
@@ -116,11 +129,25 @@ testportal-shield/
 
 </details>
 
+<details>
+<summary><strong>Build Output Breakdown</strong></summary>
+
+| Artifact | Purpose | Approx. Size |
+| :--- | :--- | :---: |
+| `popup.html` | Popup entry document | `0.9 KB` |
+| `assets/popup-*.js` | React 18 popup bundle | `144.4 KB` (`~48 KB` gzip) |
+| `content.js` | Self-contained IIFE content script | `0.9 KB` |
+| `background.js` | Self-contained IIFE service worker | `0.8 KB` |
+| `anti-anti-tamper.js` | Page-world protection script | `3.0 KB` |
+| `icons/icon{16,48,128}.png` | Generated extension icons | `1.7 KB` total |
+
+</details>
+
 ---
 
-## 🔧 Build from Source
+## Build from Source
 
-**Prerequisites:** [Node.js](https://nodejs.org/) v18+
+**Prerequisites:** [Node.js](https://nodejs.org/) v18 or later
 
 ```bash
 git clone https://github.com/quwngdwat/testportal-shield.git
@@ -131,26 +158,26 @@ npm run typecheck
 npm run build
 ```
 
-The production extension will be generated in `dist/`. Load the `dist/` folder via **Load unpacked** in `chrome://extensions/`.
+The production extension is emitted to `dist/`. Load `dist/` via **Load unpacked** in `chrome://extensions/`.
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Layer | Technology |
 | :--- | :--- |
 | **Popup UI** | React 18, TypeScript 5, Vite 5 |
 | **Extension Scripts** | esbuild (self-contained IIFE), Manifest V3 |
-| **State & Sync** | `chrome.storage.local` + `chrome.tabs` |
+| **State & Tab APIs** | `chrome.storage.local`, `chrome.tabs`, `chrome.action` |
 
 ---
 
-## ❓ FAQ
+## FAQ
 
 <details>
 <summary><strong>How do I verify the shield is active on an exam page?</strong></summary>
 
-Open DevTools (`F12`) → **Console** tab on the exam page. You should see:
+Open DevTools (`F12`) -> **Console** tab on the exam page. You should see:
 `[TestPortal Shield] Anti-tamper protection active`
 
 </details>
@@ -165,13 +192,13 @@ Any Chromium-based browser supporting Manifest V3: **Google Chrome**, **Microsof
 <details>
 <summary><strong>Does this bypass desktop proctoring software (ProctorU, Respondus, etc.)?</strong></summary>
 
-**No.** It only neutralizes web-based JavaScript focus and visibility checks inside the browser.
+**No.** It only neutralizes web-based JavaScript focus, visibility, and tamper checks inside the browser.
 
 </details>
 
 ---
 
-## ⚠️ Disclaimer
+## Disclaimer
 
 > [!CAUTION]
 > **For educational and research purposes only.**
