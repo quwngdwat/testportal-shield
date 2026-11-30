@@ -19,8 +19,7 @@
   },
   "permissions": [
     "storage",
-    "activeTab",
-    "tabs"
+    "activeTab"
   ],
   "host_permissions": [
     "https://testportal.pl/*",
@@ -56,7 +55,16 @@
   "web_accessible_resources": [
     {
       "resources": ["anti-anti-tamper.js"],
-      "matches": ["*://*/*"]
+      "matches": [
+        "https://testportal.pl/*",
+        "https://testportal.net/*",
+        "https://testportal.com/*",
+        "https://*.testportal.pl/*",
+        "https://*.testportal.net/*",
+        "https://*.testportal.com/*",
+        "https://teams.microsoft.com/*",
+        "https://*.teams.microsoft.com/*"
+      ]
     }
   ]
 }

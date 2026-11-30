@@ -137,13 +137,6 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 
 // ───────────────────────── Status Dot ────────────────────
 function StatusDot({ color, animate }: { color: string; animate: boolean }) {
-  // Remount ring on each color change to restart animation
-  const [key, setKey] = useState(0);
-  const prevColor = useRef(color);
-  if (prevColor.current !== color) {
-    prevColor.current = color;
-  }
-
   return (
     <span style={{
       position: "relative",
@@ -275,7 +268,7 @@ export default function App() {
 
         {/* Timer + status */}
         <div style={S.statusBlock}>
-          <span key={elapsed} style={{
+          <span style={{
             ...S.timer,
             color: config.enabled ? "#f9fafb" : "#374151"
           }}>
