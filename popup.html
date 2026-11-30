@@ -13,13 +13,22 @@
       }
       * { box-sizing: border-box; margin: 0; padding: 0; }
       html, body, #root {
-        width: 320px;
-        height: 300px;
+        width: 310px;
+        height: 256px;
         overflow: hidden;
         background: #141414;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         -webkit-font-smoothing: antialiased;
         color: #e5e5e5;
+      }
+
+      .author-link {
+        color: #6b7280;
+        text-decoration: none;
+        transition: color 0.2s ease;
+      }
+      .author-link:hover {
+        color: #d1d5db;
       }
 
       /* ── Status dot animations ── */

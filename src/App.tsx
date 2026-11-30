@@ -38,6 +38,12 @@ const CheckMark = () => (
   </svg>
 );
 
+const GitHubIcon = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+  </svg>
+);
+
 // ───────────────────────── Timer Hook ────────────────────
 function useElapsedTimer(enabled: boolean, since: number | null) {
   const [display, setDisplay] = useState("00:00:00");
@@ -293,7 +299,17 @@ export default function App() {
 
       {/* ── Footer ── */}
       <div style={S.footer}>
-        <span style={S.footerText}>testportal.com · testportal.net · teams.microsoft.com</span>
+        <a
+          href="https://github.com/quwngdwat"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="author-link"
+          style={S.authorLink}
+          title="https://github.com/quwngdwat"
+        >
+          <GitHubIcon />
+          <span>quwngdwat</span>
+        </a>
       </div>
     </div>
   );
@@ -302,8 +318,8 @@ export default function App() {
 // ───────────────────────── Styles ────────────────────────
 const S: Record<string, CSSProperties> = {
   root: {
-    width: 320,
-    height: 300,
+    width: 310,
+    height: 256,
     backgroundColor: "#141414",
     display: "flex",
     flexDirection: "column",
@@ -314,7 +330,7 @@ const S: Record<string, CSSProperties> = {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: "14px 18px 12px"
+    padding: "11px 16px 10px"
   },
   brandRow: {
     display: "flex",
@@ -343,8 +359,8 @@ const S: Record<string, CSSProperties> = {
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: 18,
-    padding: "10px 18px"
+    gap: 13,
+    padding: "8px 16px"
   },
   hostRow: {
     display: "flex",
@@ -376,11 +392,11 @@ const S: Record<string, CSSProperties> = {
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    gap: 5
+    gap: 4
   },
   timer: {
     fontFamily: "'Mono','JetBrains Mono','SF Mono','Cascadia Code','Consolas',monospace",
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: 700,
     letterSpacing: 3,
     fontVariantNumeric: "tabular-nums",
@@ -393,17 +409,17 @@ const S: Record<string, CSSProperties> = {
     transition: "color 0.3s ease"
   },
   footer: {
-    padding: "7px 18px",
+    padding: "7px 16px",
     display: "flex",
-    alignItems: "center"
+    alignItems: "center",
+    justifyContent: "center"
   },
-  footerText: {
-    fontSize: 9,
-    color: "#374151",
+  authorLink: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 5,
+    fontSize: 11,
     fontWeight: 500,
-    letterSpacing: 0.2,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap"
+    letterSpacing: 0.2
   }
 };
