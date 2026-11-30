@@ -20,8 +20,7 @@
   "permissions": [
     "storage",
     "activeTab",
-    "tabs",
-    "scripting"
+    "tabs"
   ],
   "host_permissions": [
     "https://testportal.pl/*",
@@ -35,5 +34,27 @@
   "background": {
     "service_worker": "background.js",
     "type": "module"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://testportal.pl/*",
+        "https://testportal.net/*",
+        "https://testportal.com/*",
+        "https://*.testportal.pl/*",
+        "https://*.testportal.net/*",
+        "https://*.testportal.com/*",
+        "https://teams.microsoft.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["anti-anti-tamper.js"],
+      "matches": ["*://*/*"]
+    }
+  ]
 }

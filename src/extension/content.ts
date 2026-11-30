@@ -1,3 +1,9 @@
+/*
+ * Content script – runs in ISOLATED world.
+ * Injects the anti-anti-tamper page-world script via a <script> tag,
+ * exactly the same way testportal-gpt does it.
+ */
+
 import {
   DEFAULT_SHIELD_CONFIG,
   isHostSupported,
@@ -7,21 +13,14 @@ import {
 
 let injected = false;
 
-function injectOnce() {
+function injectAntiAntiTamper() {
   if (injected) return;
-  if (document.getElementById("testportal-shield-script")) return;
   injected = true;
 
   const script = document.createElement("script");
-  script.id = "testportal-shield-script";
   script.src = chrome.runtime.getURL("anti-anti-tamper.js");
-
-  // Inject as early as possible – before any page script runs
-  const target = document.documentElement || document.head || document.body;
-  if (target) {
-    target.prepend(script);           // ← prepend, not append
-    script.onload = () => script.remove();
-  }
+  document.documentElement.appendChild(script);
+  script.onload = () => script.remove();
 }
 
 async function evaluate() {
@@ -35,13 +34,13 @@ async function evaluate() {
     if (!config.enabled) return;
     if (!isHostSupported(window.location.hostname)) return;
 
-    injectOnce();
+    injectAntiAntiTamper();
   } catch (err) {
-    console.warn("[TestPortal Shield] Content script error:", err);
+    // Silently fail – do not log to avoid fingerprinting
   }
 }
 
-// Run immediately at document_start
+// Run at document_start to inject before page scripts execute
 evaluate();
 
 // Also react to live toggles from the popup without requiring reload
@@ -52,6 +51,6 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     ...(changes[SHIELD_CONFIG_KEY].newValue || {})
   };
   if (next.enabled && isHostSupported(window.location.hostname)) {
-    injectOnce();
+    injectAntiAntiTamper();
   }
 });
