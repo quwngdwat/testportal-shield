@@ -38,9 +38,8 @@ TestPortal Shield is a zero-configuration, offline-first Chrome extension built 
 | Guard | Target API / Event | Behavior When Active |
 | :--- | :--- | :--- |
 | **Telemetry Blocker** | `window.logToServer` | Replaced with a `() => false` noop to prevent server-side tamper logging |
-| **Focus Spoofing** | `Document.prototype.hasFocus` | Overridden to always return `true` without throwing exceptions |
-| **Visibility Masking** | `document.hidden`, `document.visibilityState` | Locked to `false` and `"visible"` respectively |
-| **Event Suppression** | `visibilitychange`, `webkitvisibilitychange`, `blur`, `focusout` | Captured on `window` and `document` (`useCapture: true`) with `stopImmediatePropagation()` |
+| **Focus Disruption** | `document.hasFocus` | Property getter throws `ReferenceError("antiTestportalFeature")`, matching `testportal-gpt` to pass TestPortal's plugin check |
+| **Error Suppression** | `window` `"error"` event | Global error listener returns `true` to suppress the thrown `ReferenceError` before page listeners process it |
 
 ### Supported Domains
 
@@ -91,9 +90,8 @@ flowchart TD
 
     subgraph Guards["Page-World Protections"]
         G1["window.logToServer -> noop"]
-        G2["Document.prototype.hasFocus() -> true"]
-        G3["hidden -> false | visibilityState -> 'visible'"]
-        G4["Capture & block blur / focusout / visibilitychange"]
+        G2["document.hasFocus -> throws ReferenceError"]
+        G3["window error listener -> suppress"]
     end
 
     E --> Guards
