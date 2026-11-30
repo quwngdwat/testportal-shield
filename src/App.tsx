@@ -52,31 +52,28 @@ const GitHubIcon = () => (
 );
 
 // ───────────────────────── Timer Hook ────────────────────
+function formatElapsed(since: number): string {
+  const totalSec = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+  const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+  const s = String(totalSec % 60).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+
 function useElapsedTimer(enabled: boolean, since: number | null) {
   const [display, setDisplay] = useState("00:00:00");
-  const rafRef = useRef(0);
-  const prevRef = useRef(-1);
 
   useEffect(() => {
     if (!enabled || !since) {
       setDisplay("00:00:00");
-      prevRef.current = -1;
       return;
     }
 
-    const tick = () => {
-      const totalSec = Math.max(0, Math.floor((Date.now() - since) / 1000));
-      if (totalSec !== prevRef.current) {
-        prevRef.current = totalSec;
-        const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
-        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-        const s = String(totalSec % 60).padStart(2, "0");
-        setDisplay(`${h}:${m}:${s}`);
-      }
-      rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
+    setDisplay(formatElapsed(since));
+    const timerId = window.setInterval(() => {
+      setDisplay(formatElapsed(since));
+    }, 500);
+    return () => window.clearInterval(timerId);
   }, [enabled, since]);
 
   return display;
@@ -93,10 +90,11 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   const [pressed, setPressed] = useState(false);
 
   return (
-    <div
+    <button
+      type="button"
       role="switch"
       aria-checked={on}
-      tabIndex={0}
+      aria-label="Toggle TestPortal Shield protection"
       style={{
         width: TRACK_W,
         height: TRACK_H,
@@ -111,17 +109,15 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
         transition: "background-color 0.26s ease, border-color 0.26s ease, transform 0.12s ease",
         userSelect: "none",
         flexShrink: 0,
+        outline: "none",
         boxShadow: on ? "0 0 16px rgba(69,179,107,0.28)" : "none"
       } as CSSProperties}
       onClick={onToggle}
       onMouseDown={() => setPressed(true)}
       onMouseUp={() => setPressed(false)}
       onMouseLeave={() => setPressed(false)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); }
-      }}
     >
-      <div style={{
+      <span style={{
         width: THUMB,
         height: THUMB,
         borderRadius: "50%",
@@ -134,8 +130,8 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
         transition: "transform 0.3s cubic-bezier(0.34,1.56,0.64,1)"
       }}>
         {on ? <CheckMark /> : null}
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DEFAULT_SHIELD_CONFIG,
   isHostSupported,
+  parseShieldConfig,
   SHIELD_CONFIG_KEY,
   type ShieldConfig
 } from "../types/config";
@@ -28,16 +29,23 @@ export function useShieldConfig() {
     (async () => {
       // Config
       if (chromeStorage) {
-        const res = await chromeStorage.get(SHIELD_CONFIG_KEY);
-        if (mountedRef.current && res?.[SHIELD_CONFIG_KEY]) {
-          setConfig({ ...DEFAULT_SHIELD_CONFIG, ...res[SHIELD_CONFIG_KEY] });
+        try {
+          const res = await chromeStorage.get(SHIELD_CONFIG_KEY);
+          if (mountedRef.current && res?.[SHIELD_CONFIG_KEY] !== undefined) {
+            setConfig(parseShieldConfig(res[SHIELD_CONFIG_KEY]));
+          }
+        } catch {
+          // Keep default config if storage read fails
         }
       } else {
         try {
           const raw = localStorage.getItem(SHIELD_CONFIG_KEY);
-          if (mountedRef.current && raw)
-            setConfig({ ...DEFAULT_SHIELD_CONFIG, ...JSON.parse(raw) });
-        } catch {}
+          if (mountedRef.current && raw) {
+            setConfig(parseShieldConfig(JSON.parse(raw)));
+          }
+        } catch {
+          // Ignore malformed localStorage value
+        }
       }
 
       // Active tab hostname
@@ -49,10 +57,13 @@ export function useShieldConfig() {
           });
           if (mountedRef.current && tab?.url) {
             const u = new URL(tab.url);
-            if (u.protocol === "http:" || u.protocol === "https:")
+            if (u.protocol === "http:" || u.protocol === "https:") {
               setActiveHost(u.hostname);
+            }
           }
-        } catch {}
+        } catch {
+          // Ignore restricted tab URLs (e.g. chrome://, edge://)
+        }
       } else if (mountedRef.current) {
         setActiveHost("www.testportal.com"); // dev fallback
       }
@@ -64,11 +75,8 @@ export function useShieldConfig() {
         changes: Record<string, chrome.storage.StorageChange>,
         area: string
       ) => {
-        if (area === "local" && changes[SHIELD_CONFIG_KEY]?.newValue) {
-          setConfig({
-            ...DEFAULT_SHIELD_CONFIG,
-            ...changes[SHIELD_CONFIG_KEY].newValue
-          });
+        if (area === "local" && changes[SHIELD_CONFIG_KEY]?.newValue !== undefined) {
+          setConfig(parseShieldConfig(changes[SHIELD_CONFIG_KEY].newValue));
         }
       };
       chrome.storage.onChanged.addListener(onChange);
@@ -86,11 +94,15 @@ export function useShieldConfig() {
   // ── Persist helper ──────────────────────────────────────
   const persist = useCallback((next: ShieldConfig) => {
     if (chromeStorage) {
-      chromeStorage.set({ [SHIELD_CONFIG_KEY]: next });
+      Promise.resolve(chromeStorage.set({ [SHIELD_CONFIG_KEY]: next })).catch(
+        () => {}
+      );
     } else {
       try {
         localStorage.setItem(SHIELD_CONFIG_KEY, JSON.stringify(next));
-      } catch {}
+      } catch {
+        // Ignore storage quota / private mode errors
+      }
     }
   }, []);
 

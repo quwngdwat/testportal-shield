@@ -29,7 +29,8 @@
     "https://*.testportal.pl/*",
     "https://*.testportal.net/*",
     "https://*.testportal.com/*",
-    "https://teams.microsoft.com/*"
+    "https://teams.microsoft.com/*",
+    "https://*.teams.microsoft.com/*"
   ],
   "background": {
     "service_worker": "background.js",
@@ -44,7 +45,8 @@
         "https://*.testportal.pl/*",
         "https://*.testportal.net/*",
         "https://*.testportal.com/*",
-        "https://teams.microsoft.com/*"
+        "https://teams.microsoft.com/*",
+        "https://*.teams.microsoft.com/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle",

@@ -24,7 +24,7 @@
 
 ## Overview
 
-TestPortal Shield is a zero-configuration, offline-first Chrome extension built for simplicity and stealth. It removes all AI dependencies, external network calls, and bloated UI frameworks -- delivering a focused **single-toggle** dark popup (`320 x 300`), a live `HH:MM:SS` uptime counter, and page-world anti-tamper injection via DOM script tag from an ISOLATED-world content script.
+TestPortal Shield is a zero-configuration, offline-first Chrome extension built for simplicity and stealth. It removes all AI dependencies, external network calls, and bloated UI frameworks -- delivering a focused **single-toggle** dark popup (`310 x 256`), a live `HH:MM:SS` uptime counter, and page-world anti-tamper injection via DOM script tag from an ISOLATED-world content script.
 
 - **Zero External Requests** -- No telemetry, no remote fonts, no API keys, and no accounts.
 - **Lightweight Footprint** -- Total production bundle (`dist/`) is under 155 KB gzipped.
@@ -84,7 +84,7 @@ Follow the steps in [Build from Source](#build-from-source).
 flowchart TD
     A["Popup UI (React 18)"] <-->|"Read & toggle state"| B["chrome.storage.local"]
     B <-->|"Sync ON badge"| C["Background Service Worker"]
-    B -->|"Initial check & onChanged"| D["Content Script (ISOLATED world, document_start)"]
+    B -->|"Initial check & onChanged"| D["Content Script (ISOLATED world, document_idle)"]
     D -->|"DOM script tag + chrome.runtime.getURL"| E["anti-anti-tamper.js (MAIN WORLD)"]
     E -->|"Script self-removes after execution"| F["No DOM trace"]
 
@@ -107,7 +107,7 @@ testportal-shield/
 │   └── anti-anti-tamper.js       # Page-world anti-tamper script (MAIN WORLD)
 ├── src/
 │   ├── main.tsx                  # React entry point
-│   ├── App.tsx                   # Compact dark popup UI (320x300)
+│   ├── App.tsx                   # Compact dark popup UI (310x256)
 │   ├── hooks/
 │   │   └── useShieldConfig.ts    # Synced chrome.storage + active tab hook
 │   ├── types/
@@ -151,6 +151,7 @@ cd testportal-shield
 
 npm install
 npm run typecheck
+npm test
 npm run build
 ```
 

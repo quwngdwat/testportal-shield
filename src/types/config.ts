@@ -17,8 +17,30 @@ const SUPPORTED_PATTERNS = [
   "teams.microsoft.com"
 ];
 
+/**
+ * Validates and normalizes untrusted config data from storage.
+ * Falls back to defaults for any missing or malformed field.
+ */
+export function parseShieldConfig(raw: unknown): ShieldConfig {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_SHIELD_CONFIG };
+  }
+  const obj = raw as Record<string, unknown>;
+  const enabled = typeof obj.enabled === "boolean" ? obj.enabled : false;
+  const enabledSince =
+    enabled &&
+    typeof obj.enabledSince === "number" &&
+    Number.isFinite(obj.enabledSince) &&
+    obj.enabledSince > 0
+      ? obj.enabledSince
+      : null;
+
+  return { enabled, enabledSince };
+}
+
 export function isHostSupported(hostname: string): boolean {
-  const host = hostname.toLowerCase();
+  const host = hostname.trim().toLowerCase();
+  if (!host) return false;
   return SUPPORTED_PATTERNS.some(
     (pattern) => host === pattern || host.endsWith("." + pattern)
   );
