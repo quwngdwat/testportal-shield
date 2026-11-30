@@ -1,7 +1,7 @@
 /*
  * Content script – runs in ISOLATED world at document_idle.
- * Mirrors testportal-gpt EXACTLY: listen for window "load", async storage
- * read, then inject <script> tag. Nothing more.
+ * Waits for window "load" + a delay so jQuery/Alpaca form initialization
+ * completes before the anti-tamper script overrides hasFocus.
  */
 
 import {
@@ -10,6 +10,10 @@ import {
   SHIELD_CONFIG_KEY
 } from "../types/config";
 
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 window.addEventListener("load", async () => {
   try {
     const result = await chrome.storage.local.get(SHIELD_CONFIG_KEY);
@@ -17,6 +21,11 @@ window.addEventListener("load", async () => {
 
     if (!config.enabled) return;
     if (!isHostSupported(window.location.hostname)) return;
+
+    // Wait for jQuery + Alpaca form init to complete before overriding hasFocus.
+    // TestPortal uses Alpaca.js (jQuery-based) to render start form fields;
+    // injecting too early kills jQuery init chain via the ReferenceError.
+    await delay(3000);
 
     const script = document.createElement("script");
     script.src = chrome.runtime.getURL("anti-anti-tamper.js");
