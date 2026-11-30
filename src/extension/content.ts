@@ -1,7 +1,8 @@
 /*
  * Content script – runs in ISOLATED world.
- * Injects the anti-anti-tamper page-world script via a <script> tag,
- * exactly the same way testportal-gpt does it.
+ * Waits for window "load" (just like testportal-gpt) before injecting
+ * anti-anti-tamper.js so TestPortal's start form and page scripts
+ * finish initializing without hitting the hasFocus ReferenceError.
  */
 
 import {
@@ -17,9 +18,12 @@ function injectAntiAntiTamper() {
   if (injected) return;
   injected = true;
 
+  const target = document.documentElement || document.head || document.body;
+  if (!target) return;
+
   const script = document.createElement("script");
   script.src = chrome.runtime.getURL("anti-anti-tamper.js");
-  document.documentElement.appendChild(script);
+  target.appendChild(script);
   script.onload = () => script.remove();
 }
 
@@ -35,13 +39,18 @@ async function evaluate() {
     if (!isHostSupported(window.location.hostname)) return;
 
     injectAntiAntiTamper();
-  } catch (err) {
-    // Silently fail – do not log to avoid fingerprinting
+  } catch {
+    // Silently fail
   }
 }
 
-// Run at document_start to inject before page scripts execute
-evaluate();
+if (document.readyState === "complete") {
+  evaluate();
+} else {
+  window.addEventListener("load", () => {
+    evaluate();
+  });
+}
 
 // Also react to live toggles from the popup without requiring reload
 chrome.storage.onChanged.addListener((changes, areaName) => {
