@@ -4,6 +4,56 @@ import {
   type ShieldConfig
 } from "../types/config";
 
+const MAIN_SCRIPT_ID = "tp-shield-main-world";
+
+const TARGET_MATCHES = [
+  "https://testportal.pl/*",
+  "https://testportal.net/*",
+  "https://testportal.com/*",
+  "https://*.testportal.pl/*",
+  "https://*.testportal.net/*",
+  "https://*.testportal.com/*",
+  "https://teams.microsoft.com/*"
+];
+
+async function syncMainWorldScripts(enabled: boolean) {
+  try {
+    const existing = await chrome.scripting.getRegisteredContentScripts({
+      ids: [MAIN_SCRIPT_ID]
+    });
+    if (enabled) {
+      if (existing.length === 0) {
+        await chrome.scripting.registerContentScripts([
+          {
+            id: MAIN_SCRIPT_ID,
+            matches: TARGET_MATCHES,
+            js: ["anti-anti-tamper.js"],
+            runAt: "document_start",
+            world: "MAIN",
+            allFrames: true
+          }
+        ]);
+      }
+      const tabs = await chrome.tabs.query({ url: TARGET_MATCHES });
+      for (const tab of tabs) {
+        if (tab.id) {
+          chrome.scripting
+            .executeScript({
+              target: { tabId: tab.id, allFrames: true },
+              files: ["anti-anti-tamper.js"],
+              world: "MAIN"
+            })
+            .catch(() => {});
+        }
+      }
+    } else if (existing.length > 0) {
+      await chrome.scripting.unregisterContentScripts({ ids: [MAIN_SCRIPT_ID] });
+    }
+  } catch (err) {
+    console.warn("[TestPortal Shield] Script registration failed:", err);
+  }
+}
+
 async function syncBadge(config: ShieldConfig) {
   try {
     if (config.enabled) {
@@ -16,6 +66,7 @@ async function syncBadge(config: ShieldConfig) {
   } catch (err) {
     console.warn("[TestPortal Shield] Badge update failed:", err);
   }
+  await syncMainWorldScripts(config.enabled);
 }
 
 chrome.runtime.onInstalled.addListener(async () => {

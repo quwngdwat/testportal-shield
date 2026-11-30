@@ -1,80 +1,94 @@
 /*
- * Injected into the MAIN WORLD to neutralize TestPortal / Teams tamper checks.
- * Must run before any page script – injected via <script> tag at document_start.
- *
- * Guards:
- *   1. logToServer()          → returns false, blocks server-side telemetry
- *   2. document.hasFocus()    → always returns true (not throw, which some pages catch)
- *   3. document.hidden / visibilityState → always false / "visible"
- *   4. blur / visibilitychange / mouseleave events → captured & stopped
- *   5. window.onerror / error listener → suppressed
- *   6. document.onvisibilitychange setter → trapped
+ * Injected into MAIN WORLD at document_start via chrome.scripting (no DOM tag, no extension URL).
+ * Stealthily neutralizes focus/visibility/tamper checks while preserving native descriptors & toString().
  */
 (function () {
   "use strict";
-  if (window.__testportalShieldInjected) return;
-  window.__testportalShieldInjected = true;
+  var GUARD = Symbol.for("__tp_s_guard");
+  if (window[GUARD]) return;
+  Object.defineProperty(window, GUARD, { value: true, enumerable: false, configurable: false });
 
-  // ── 1. Block logToServer ───────────────────────────────
-  var noop = function () { return false; };
+  // ── Native toString() cloaking ─────────────────────────
+  var TOSTRING_MAP = Symbol.for("__tp_s_ts");
+  var nativeMap = window[TOSTRING_MAP];
+  if (!nativeMap) {
+    nativeMap = new WeakMap();
+    Object.defineProperty(window, TOSTRING_MAP, { value: nativeMap, enumerable: false });
+    var origToString = Function.prototype.toString;
+    var hookedToString = function toString() {
+      if (nativeMap.has(this)) return nativeMap.get(this);
+      return origToString.call(this);
+    };
+    nativeMap.set(hookedToString, "function toString() { [native code] }");
+    Object.defineProperty(Function.prototype, "toString", {
+      value: hookedToString,
+      writable: true,
+      configurable: true
+    });
+  }
+
+  function cloak(fn, nativeStr) {
+    nativeMap.set(fn, nativeStr);
+    return fn;
+  }
+
+  // ── 1. Neutralize logToServer() ────────────────────────
+  var noop = cloak(function logToServer() { return false; }, "function logToServer() { [native code] }");
   try {
-    window.logToServer = noop;
     Object.defineProperty(window, "logToServer", {
       get: function () { return noop; },
       set: function () {},
-      configurable: false
+      configurable: true
     });
   } catch (_) {}
 
-  // ── 2. document.hasFocus() → always true ───────────────
+  // ── 2. Document.prototype.hasFocus() -> true ───────────
   try {
-    Document.prototype.hasFocus = function () { return true; };
+    var fakeHasFocus = cloak(function hasFocus() { return true; }, "function hasFocus() { [native code] }");
     Object.defineProperty(Document.prototype, "hasFocus", {
-      value: function () { return true; },
-      writable: false,
-      configurable: false
+      value: fakeHasFocus,
+      writable: true,
+      enumerable: true,
+      configurable: true
     });
   } catch (_) {}
 
-  // ── 3. visibilityState & hidden ────────────────────────
+  // ── 3. Document.prototype.visibilityState & hidden ─────
   try {
-    Object.defineProperty(document, "visibilityState", {
-      get: function () { return "visible"; },
-      configurable: false
+    var getVis = cloak(function visibilityState() { return "visible"; }, "function get visibilityState() { [native code] }");
+    Object.defineProperty(Document.prototype, "visibilityState", {
+      get: getVis,
+      enumerable: true,
+      configurable: true
     });
-    Object.defineProperty(document, "hidden", {
-      get: function () { return false; },
-      configurable: false
+    var getHidden = cloak(function hidden() { return false; }, "function get hidden() { [native code] }");
+    Object.defineProperty(Document.prototype, "hidden", {
+      get: getHidden,
+      enumerable: true,
+      configurable: true
     });
   } catch (_) {}
 
-  // ── 4. Block focus-loss events ─────────────────────────
+  // ── 4. Suppress focus-loss events ──────────────────────
   var blocked = ["visibilitychange", "webkitvisibilitychange", "blur", "mouseleave", "focusout"];
-  function stop(e) { e.stopImmediatePropagation(); e.stopPropagation(); }
+  function stop(e) {
+    e.stopImmediatePropagation();
+    e.stopPropagation();
+  }
   for (var i = 0; i < blocked.length; i++) {
     window.addEventListener(blocked[i], stop, true);
     document.addEventListener(blocked[i], stop, true);
   }
 
-  // Trap onvisibilitychange setter
+  // Trap Document.prototype.onvisibilitychange setter stealthily
   try {
-    Object.defineProperty(document, "onvisibilitychange", {
-      get: function () { return null; },
-      set: function () {},
-      configurable: false
+    var getOnVis = cloak(function onvisibilitychange() { return null; }, "function get onvisibilitychange() { [native code] }");
+    var setOnVis = cloak(function onvisibilitychange() {}, "function set onvisibilitychange() { [native code] }");
+    Object.defineProperty(Document.prototype, "onvisibilitychange", {
+      get: getOnVis,
+      set: setOnVis,
+      enumerable: true,
+      configurable: true
     });
   } catch (_) {}
-
-  // ── 5. Suppress error reporting ────────────────────────
-  window.addEventListener("error", function (e) {
-    e.stopImmediatePropagation();
-    return true;
-  }, true);
-
-  // ── 6. Console confirmation ────────────────────────────
-  console.log(
-    "%c[TestPortal Shield]%c Anti-tamper protection active",
-    "color:#45B36B;font-weight:bold",
-    "color:inherit"
-  );
 })();
