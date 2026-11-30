@@ -1,126 +1,221 @@
+<div align="center">
+
 # TestPortal Shield
 
-A lightweight Chrome/Edge extension that bypasses anti-tamper and focus-loss detection on TestPortal and Microsoft Teams web exams — so the platform never knows you switched tabs.
+**Minimalist Manifest V3 browser extension that neutralizes anti-tamper and focus-loss detection on TestPortal and Microsoft Teams web exams.**
+
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-45B36B?style=for-the-badge&logo=googlechrome&logoColor=white)](#tech-stack)
+[![React 18](https://img.shields.io/badge/React-18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#tech-stack)
+[![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](#tech-stack)
+[![Vite 5](https://img.shields.io/badge/Vite-5-646CFF?style=for-the-badge&logo=vite&logoColor=white)](#tech-stack)
+[![License: MIT](https://img.shields.io/badge/License-MIT-45B36B?style=for-the-badge)](LICENSE)
+
+[Overview](#overview) |
+[Protection Matrix](#protection-matrix) |
+[Installation](#installation) |
+[Usage](#usage) |
+[Architecture](#architecture) |
+[Build](#build-from-source) |
+[FAQ](#faq)
+
+</div>
 
 ---
 
-## How it works
+## Overview
 
-TestPortal's "Honest Respondent Technology" listens for `blur`, `visibilitychange`, and `document.hasFocus()` to detect when you leave the exam tab. This extension patches those APIs directly in the **page's own JavaScript context** (MAIN world), before the page script runs, so every check always returns "focused" and "visible".
+TestPortal Shield is a zero-configuration, offline-first Chrome extension built for simplicity and stealth. It removes all AI dependencies, external network calls, and bloated UI frameworks -- delivering a focused **single-toggle** dark popup (`320 x 300`), a live `HH:MM:SS` uptime counter, and page-world anti-tamper injection via DOM script tag from an ISOLATED-world content script.
 
-```
-document_start
-└── MAIN world injection (chrome.scripting API)
-    ├── anti-anti-tamper.js   ← patches focus/visibility APIs
-    └── net-intercept.js      ← logs XHR / fetch traffic
-```
-
-No DOM tags, no `chrome-extension://` URLs in network logs — the extension leaves no detectable fingerprint.
+- **Zero External Requests** -- No telemetry, no remote fonts, no API keys, and no accounts.
+- **Lightweight Footprint** -- Total production bundle (`dist/`) is under 155 KB gzipped.
+- **Stealth Injection** -- Injects the page-world guard via a DOM `<script>` tag referencing a `web_accessible_resource`, identical to the proven method used by [testportal-gpt](https://github.com/danrog303/testportal-gpt). The injected `<script>` element is removed immediately after execution, leaving no detectable trace in the DOM.
+- **Persistent State & Badge** -- Syncs state across the popup, content scripts, and service worker via `chrome.storage.local`, displaying a green `ON` badge when active.
 
 ---
 
-## Protection coverage
+## Protection Matrix
 
-| Guard | Method patched | Effect |
-|---|---|---|
-| Tab-blur detection | `document.hasFocus()` on `Document.prototype` | Always returns `true` |
-| Visibility check | `document.visibilityState` / `document.hidden` | Always `"visible"` / `false` |
-| Event listeners | `blur`, `visibilitychange`, `mouseleave`, `focusout` | Silently swallowed |
-| Setter trap | `document.onvisibilitychange` | Assignment ignored |
-| Server telemetry | `window.logToServer()` | Returns `false`, never sends |
-| All overrides | `Function.prototype.toString` | Reports `[native code]` |
+| Guard | Target API / Event | Behavior When Active |
+| :--- | :--- | :--- |
+| **Telemetry Blocker** | `window.logToServer` | Replaced with a `() => false` noop to prevent server-side tamper logging |
+| **Focus Disruption** | `document.hasFocus` | Property getter throws `ReferenceError("antiTestportalFeature")`, causing TestPortal's internal `hasFocus` check to fall into its own error handler |
+| **Error Suppression** | `window` `"error"` event | Global error listener returns `true` to suppress the thrown `ReferenceError` before the page's console or error-reporting logic processes it |
 
----
+### Supported Domains
 
-## Supported sites
-
-- `testportal.com` and all subdomains
-- `testportal.net` and all subdomains
-- `testportal.pl` and all subdomains
-- `teams.microsoft.com`
+| Platform | Matched Hosts |
+| :--- | :--- |
+| **TestPortal** | `testportal.net`, `testportal.pl`, `testportal.com` *(and all subdomains)* |
+| **Microsoft Teams** | `teams.microsoft.com` *(and subdomains)* |
 
 ---
 
 ## Installation
 
-> No build step required — load the pre-built `dist/` folder directly.
+### Option 1: Load Pre-built Release *(Recommended)*
 
-1. Clone or download this repository
-2. Run `npm install && npm run build` (requires Node 18+)
-3. Open `chrome://extensions` or `edge://extensions`
-4. Enable **Developer mode** (top-right toggle)
-5. Click **Load unpacked** and select the `dist/` folder
-6. The infinity-loop icon appears in your toolbar
+1. Download the latest `.zip` archive from [**Releases**](https://github.com/quwngdwat/testportal-shield/releases) and extract it.
+2. Open your Chromium browser's extensions page:
+   `chrome://extensions/` *(or `edge://extensions/`, `brave://extensions/`)*
+3. Enable **Developer mode** in the top-right corner.
+4. Click **Load unpacked** and select the extracted folder.
+5. Pin **TestPortal Shield** to your toolbar for one-click access.
+
+### Option 2: Build from Source
+
+Follow the steps in [Build from Source](#build-from-source).
 
 ---
 
-## Build
+## Usage
 
-```bash
-npm install
-npm run build      # vite build + esbuild + icon generation
-npm run typecheck  # TypeScript type check only
-```
+1. **Enable Protection** -- Click the **TestPortal Shield** toolbar icon and flip the toggle switch to green (`Protection Active`).
+2. **Open Exam** -- Navigate to a supported TestPortal or Teams page. The toolbar icon displays a green `ON` badge and the popup shows a green status dot next to the active hostname.
+3. **Disable** -- Click the toggle switch again to turn protection off (`Not Protected`) and reset the session timer.
 
-**Output** in `dist/`:
-
-```
-dist/
-├── popup.html
-├── assets/popup-*.js
-├── content.js          # injected into supported pages (isolated world)
-├── background.js       # service worker
-├── anti-anti-tamper.js # injected into MAIN world
-├── net-intercept.js    # XHR/fetch monitor (MAIN world)
-├── manifest.json
-└── icons/
-    ├── icon16.png
-    ├── icon48.png
-    └── icon128.png
-```
+> [!TIP]
+> Enable the shield **before** opening the exam page. If you turn it on after the page has already loaded, press `F5` once so the script injects before the page's own scripts run.
 
 ---
 
 ## Architecture
 
+```mermaid
+flowchart TD
+    A["Popup UI (React 18)"] <-->|"Read & toggle state"| B["chrome.storage.local"]
+    B <-->|"Sync ON badge"| C["Background Service Worker"]
+    B -->|"Initial check & onChanged"| D["Content Script (ISOLATED world, document_start)"]
+    D -->|"DOM script tag + chrome.runtime.getURL"| E["anti-anti-tamper.js (MAIN WORLD)"]
+    E -->|"Script self-removes after execution"| F["No DOM trace"]
+
+    subgraph Guards["Page-World Protections"]
+        G1["window.logToServer -> noop"]
+        G2["document.hasFocus -> throws ReferenceError"]
+        G3["window error listener -> suppress"]
+    end
+
+    E --> Guards
 ```
-Popup (React)
-│
-├── useShieldConfig hook
-│   └── chrome.storage.local ──► background.js (service worker)
-│                                 ├── chrome.action badge ON/OFF
-│                                 └── chrome.scripting (register/unregister MAIN-world scripts)
-│
-└── content.js (isolated world, document_start)
-    └── listens for __tpShieldNet events ──► relays to storage for popup display
+
+<details>
+<summary><strong>Project Structure</strong></summary>
+
+```text
+testportal-shield/
+├── public/
+│   ├── manifest.json             # Chrome Extension Manifest V3
+│   └── anti-anti-tamper.js       # Page-world anti-tamper script (MAIN WORLD)
+├── src/
+│   ├── main.tsx                  # React entry point
+│   ├── App.tsx                   # Compact dark popup UI (320x300)
+│   ├── hooks/
+│   │   └── useShieldConfig.ts    # Synced chrome.storage + active tab hook
+│   ├── types/
+│   │   └── config.ts             # Config types & supported host matcher
+│   └── extension/
+│       ├── background.ts         # MV3 service worker (badge sync only)
+│       └── content.ts            # Injects anti-anti-tamper.js via DOM <script> tag
+├── scripts/
+│   └── postbuild.mjs             # Bundles IIFE scripts & generates PNG icons
+├── popup.html                    # Popup HTML shell (system font stack)
+├── package.json
+├── tsconfig.json
+└── vite.config.ts
 ```
+
+</details>
+
+<details>
+<summary><strong>Build Output Breakdown</strong></summary>
+
+| Artifact | Purpose | Approx. Size |
+| :--- | :--- | :---: |
+| `popup.html` | Popup entry document | `2.7 KB` |
+| `assets/popup-*.js` | React 18 popup bundle | `150 KB` (`~49 KB` gzip) |
+| `content.js` | Self-contained IIFE content script | `0.6 KB` |
+| `background.js` | Self-contained IIFE service worker | `0.5 KB` |
+| `anti-anti-tamper.js` | Page-world protection script | `0.3 KB` |
+| `icons/icon{16,48,128}.png` | Generated extension icons | `1.7 KB` total |
+
+</details>
 
 ---
 
-## Privacy
+## Build from Source
 
-- **No data ever leaves your browser.** The extension has no remote server, no analytics, no telemetry.
-- Network permissions (`generativelanguage.googleapis.com`, `api.groq.com`, etc.) are declared for a future optional AI-solver feature but are **not used by default**.
-- All state is stored locally in `chrome.storage.local`.
+**Prerequisites:** [Node.js](https://nodejs.org/) v18 or later
+
+```bash
+git clone https://github.com/quwngdwat/testportal-shield.git
+cd testportal-shield
+
+npm install
+npm run typecheck
+npm run build
+```
+
+The production extension is emitted to `dist/`. Load `dist/` via **Load unpacked** in `chrome://extensions/`.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Popup UI** | React 18, TypeScript 5, Vite 5 |
+| **Extension Scripts** | esbuild (self-contained IIFE), Manifest V3 |
+| **State & Tab APIs** | `chrome.storage.local`, `chrome.tabs`, `chrome.action` |
+| **Injection Method** | DOM `<script>` tag + `web_accessible_resources` (stealth) |
 
 ---
 
 ## FAQ
 
-**Does it work on all TestPortal quizzes?**
-Yes — injection happens at `document_start`, before any page script loads.
+<details>
+<summary><strong>How does this differ from testportal-gpt?</strong></summary>
 
-**Can TestPorttal detect the extension?**
-The extension avoids all common fingerprinting vectors: no DOM injection, no `chrome-extension://` resource URLs, and all patched functions report `[native code]` via `toString()`.
+TestPortal Shield uses the same proven injection technique (DOM `<script>` tag via `web_accessible_resources`) as testportal-gpt, but strips out all AI/auto-solve features, providing only the anti-tamper protection layer with a clean dark-themed popup UI.
 
-**Why does the popup show "Unsupported" on some sites?**
-Only the domains listed above have the MAIN-world scripts injected. On other sites the popup UI still works but no protection is active.
+</details>
 
-**Does it get answers for me?**
-No. TestPortal sends no answer data to the browser — answers are validated server-side only after submission.
+<details>
+<summary><strong>How do I verify the shield is active on an exam page?</strong></summary>
+
+Check the toolbar icon for a green `ON` badge. You can also open DevTools (`F12`) -> **Console** tab on the exam page to confirm the anti-tamper script has executed.
+
+</details>
+
+<details>
+<summary><strong>Which browsers are supported?</strong></summary>
+
+Any Chromium-based browser supporting Manifest V3: **Google Chrome**, **Microsoft Edge**, **Brave**, **Opera**, and **Vivaldi**.
+
+</details>
+
+<details>
+<summary><strong>Does this bypass desktop proctoring software (ProctorU, Respondus, etc.)?</strong></summary>
+
+**No.** It only neutralizes web-based JavaScript focus, visibility, and tamper checks inside the browser.
+
+</details>
+
+<details>
+<summary><strong>Why does TestPortal still show "Switch off plugins"?</strong></summary>
+
+This is typically caused by Edge's **Tracking Prevention** blocking TestPortal's analytics scripts (NewRelic, Google Analytics). Go to `edge://settings/privacy` -> set Tracking Prevention to **Basic** or disable it for the TestPortal site via the shield icon in the address bar.
+
+</details>
 
 ---
 
-## License
+## Disclaimer
 
-MIT
+> [!CAUTION]
+> **For educational and research purposes only.**
+> This project is not affiliated with TestPortal or Microsoft Teams. The author is not responsible for any academic penalties or policy violations resulting from misuse. Use responsibly and at your own risk.
+
+---
+
+<div align="center">
+  <sub>Licensed under the <a href="LICENSE">MIT License</a></sub>
+</div>
