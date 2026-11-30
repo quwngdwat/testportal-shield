@@ -140,7 +140,12 @@ export default function App() {
   const { config, activeHost, isCurrentHostSupported, toggleEnabled } =
     useShieldConfig();
   const elapsed = useElapsedTimer(config.enabled, config.enabledSince);
-  const dotActive = config.enabled && isCurrentHostSupported;
+
+  const dotColor = !config.enabled
+    ? "#6B7280"
+    : isCurrentHostSupported
+      ? "#45B36B"
+      : "#EF4444";
 
   return (
     <div style={styles.root}>
@@ -156,12 +161,24 @@ export default function App() {
       <div style={styles.center}>
         {/* Active host indicator */}
         <div style={styles.hostRow}>
-          <span
-            style={{
-              ...styles.hostDot,
-              backgroundColor: dotActive ? "#45B36B" : "#525252"
-            }}
-          />
+          <span style={styles.hostDotWrap}>
+            {config.enabled && (
+              <span
+                className="status-dot-ring"
+                style={{
+                  ...styles.hostDotRing,
+                  backgroundColor: dotColor
+                }}
+              />
+            )}
+            <span
+              className={config.enabled ? "status-dot-core" : undefined}
+              style={{
+                ...styles.hostDot,
+                backgroundColor: dotColor
+              }}
+            />
+          </span>
           <span style={styles.hostText}>
             {activeHost ?? "No active site"}
           </span>
@@ -233,14 +250,29 @@ const styles: Record<string, CSSProperties> = {
   hostRow: {
     display: "flex",
     alignItems: "center",
-    gap: 7,
+    gap: 8,
     maxWidth: 260
   },
-  hostDot: {
-    width: 7,
-    height: 7,
-    borderRadius: "50%",
+  hostDotWrap: {
+    position: "relative",
+    width: 8,
+    height: 8,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
     flexShrink: 0
+  },
+  hostDotRing: {
+    position: "absolute",
+    width: 8,
+    height: 8,
+    borderRadius: "50%"
+  },
+  hostDot: {
+    width: 8,
+    height: 8,
+    borderRadius: "50%",
+    position: "relative"
   },
   hostText: {
     fontSize: 13,
