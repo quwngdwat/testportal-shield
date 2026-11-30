@@ -1,7 +1,7 @@
 /*
  * Content script – runs in ISOLATED world at document_idle.
- * Waits for window "load" + a delay so jQuery/Alpaca form initialization
- * completes before the anti-tamper script overrides hasFocus.
+ * Skips TestPortal's LoadTestStart page so Alpaca.js renders the start form
+ * cleanly, and injects anti-anti-tamper.js on exam pages after window load.
  */
 
 import {
@@ -10,28 +10,37 @@ import {
   SHIELD_CONFIG_KEY
 } from "../types/config";
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function isStartFormPage(): boolean {
+  return window.location.pathname.toLowerCase().includes("loadteststart");
 }
 
-window.addEventListener("load", async () => {
+async function run() {
   try {
+    if (isStartFormPage()) return;
+
     const result = await chrome.storage.local.get(SHIELD_CONFIG_KEY);
     const config = parseShieldConfig(result?.[SHIELD_CONFIG_KEY]);
 
     if (!config.enabled) return;
     if (!isHostSupported(window.location.hostname)) return;
 
-    // Wait for jQuery + Alpaca form init to complete before overriding hasFocus.
-    // TestPortal uses Alpaca.js (jQuery-based) to render start form fields;
-    // injecting too early kills jQuery init chain via the ReferenceError.
-    await delay(3000);
+    const target = document.documentElement || document.head || document.body;
+    if (!target) return;
 
     const script = document.createElement("script");
     script.src = chrome.runtime.getURL("anti-anti-tamper.js");
-    document.documentElement.appendChild(script);
     script.onload = () => script.remove();
+    script.onerror = () => script.remove();
+    target.appendChild(script);
   } catch {
     // Silently fail
   }
-});
+}
+
+if (document.readyState === "complete") {
+  run();
+} else {
+  window.addEventListener("load", () => {
+    run();
+  });
+}

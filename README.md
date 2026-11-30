@@ -32,7 +32,7 @@ TestPortal Shield is a lightweight, offline-first Manifest V3 extension built fo
 
 - **Zero External Requests** -- No telemetry, no remote fonts, no API keys, no CDN dependencies, and no accounts required. Everything runs locally.
 - **Scoped Resource Exposure** -- `web_accessible_resources` is restricted strictly to supported TestPortal and Teams domains rather than `*://*/*`, preventing unrelated websites from probing for the extension's script.
-- **Deferred Execution** -- The page-world script is injected 3 seconds after `window.load` to give TestPortal's jQuery, Bootstrap, and Alpaca.js form libraries time to initialize before `document.hasFocus` is overridden.
+- **Start-Form Safe** -- Automatically skips TestPortal's `LoadTestStart` pre-exam form page so jQuery/Alpaca.js renders the name inputs cleanly, then activates on exam pages after `window.load`.
 - **Persistent State & Badge** -- Syncs the global toggle state across the popup, content script, and service worker via `chrome.storage.local`, displaying a green `ON` badge on the toolbar icon while enabled.
 - **Lightweight Footprint** -- Total production bundle (`dist/`) is ~184 KB uncompressed (popup JS bundle is ~49 KB gzipped).
 
@@ -64,20 +64,10 @@ The extension matches the following host patterns (declared in `manifest.json` a
 
 ## How It Works
 
-```
-Page Load Timeline
-──────────────────────────────────────────────────────────────
- 0s         DOM ready              load event           +3s
- |──────────|──────────────────────|─────── delay ───────|
-                                                         ↓
- jQuery ──→ Bootstrap ──→ Alpaca ──→ Form renders    inject
- (sync)      (sync)       (async)   (inputs appear)  anti-tamper
-```
-
 1. **`document_idle`** -- Chrome injects `content.js` (ISOLATED world) after the DOM is interactive.
-2. **`window.load`** -- The content script waits for the `load` event so synchronous page scripts finish executing.
-3. **Config check** -- `chrome.storage.local.get()` reads and validates the saved configuration via `parseShieldConfig()`.
-4. **3-second delay** -- `setTimeout(3000)` waits for TestPortal's asynchronous Alpaca.js form rendering to complete before overriding `document.hasFocus`.
+2. **Start-form skip** -- If the path is `LoadTestStart`, `content.js` exits immediately so TestPortal's pre-exam form renders without interference.
+3. **Load gate** -- On exam pages, `content.js` runs immediately if `document.readyState === "complete"`, or waits for `window.load`.
+4. **Config check** -- `chrome.storage.local.get()` reads and validates the saved configuration via `parseShieldConfig()`.
 5. **DOM `<script>` injection** -- A `<script>` element pointing to `chrome.runtime.getURL("anti-anti-tamper.js")` is appended to `document.documentElement`, then removed from the DOM in `script.onload`.
 
 ---
@@ -135,9 +125,8 @@ flowchart TD
     A["Popup UI<br/>(React 18, 310x256)"] <-->|"Read & toggle state"| B["chrome.storage.local"]
     B <-->|"Sync global ON badge"| C["Background Service Worker"]
     B -->|"Read config on load"| D["Content Script<br/>(ISOLATED world, document_idle)"]
-    D -->|"1. Wait for window.load"| D1["2. Validate config"]
-    D1 -->|"3. setTimeout 3000ms"| D2["4. Append script tag"]
-    D2 -->|"chrome.runtime.getURL"| E["anti-anti-tamper.js<br/>(MAIN WORLD, scoped to supported hosts)"]
+    D -->|"1. Skip LoadTestStart"| D1["2. Validate config on load"]
+    D1 -->|"3. Append script tag"| E["anti-anti-tamper.js<br/>(MAIN WORLD, scoped to supported hosts)"]
     E -->|"script.onload -> remove()"| F["DOM element cleaned up"]
 
     subgraph Overrides["Page-World Overrides"]
@@ -169,7 +158,7 @@ testportal-shield/
 │   │   └── config.ts             # ShieldConfig type, parseShieldConfig(), isHostSupported()
 │   └── extension/
 │       ├── background.ts         # MV3 service worker (badge sync & storage init)
-│       └── content.ts            # Deferred injection via DOM <script> tag
+│       └── content.ts            # Injects anti-tamper via DOM <script> (skips LoadTestStart)
 ├── tests/
 │   └── config.test.ts            # Unit tests for config parsing and host matching
 ├── scripts/
@@ -251,7 +240,7 @@ If Edge's **Tracking Prevention** blocks TestPortal's jQuery or analytics script
 <details>
 <summary><strong>How does this differ from testportal-gpt?</strong></summary>
 
-TestPortal Shield reuses the core `anti-anti-tamper.js` overrides and DOM `<script>` injection pattern from [testportal-gpt](https://github.com/danrog303/testportal-gpt), without any AI/auto-solve features. It adds a dark popup UI with a session timer, scoped `web_accessible_resources`, and a 3-second post-load injection delay to avoid breaking TestPortal's Alpaca.js form initialization.
+TestPortal Shield reuses the core `anti-anti-tamper.js` overrides and DOM `<script>` injection pattern from [testportal-gpt](https://github.com/danrog303/testportal-gpt), without any AI/auto-solve features. It adds a dark popup UI with a session timer, scoped `web_accessible_resources`, and automatically skips `LoadTestStart` so TestPortal's Alpaca.js start form renders cleanly.
 
 </details>
 
