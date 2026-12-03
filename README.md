@@ -2,7 +2,8 @@
 
 # TestPortal Shield
 
-**Minimalist Manifest V3 browser extension for studying TestPortal's client-side anti-tamper and plugin-detection checks.**
+**A minimalist Manifest V3 extension for security research and analysis of TestPortal's client-side anti-tampering and plugin-detection controls.**
+
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-45B36B?style=for-the-badge&logo=googlechrome&logoColor=white)](#tech-stack)
 [![React 18](https://img.shields.io/badge/React-18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#tech-stack)
